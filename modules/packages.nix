@@ -133,7 +133,6 @@ environment.systemPackages = with pkgs; [
     ranger
     zoxide          #cd without amnesia, sourced in config.fish
     blesh           #Bash Line Editor
-    joshuto         #ranger-like file manager written in rust
     figlet          #for outputting ascii-text in banners etc.
     #ticker          #text-based price tracker
     #tickrs          #visual price tracker

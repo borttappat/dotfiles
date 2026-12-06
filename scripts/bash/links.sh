@@ -69,10 +69,6 @@ declare -A FILE_MAPPINGS=(
     ["$DOTFILES_DIR/starship/starship.toml"]="$HOME/.config"
     ["$DOTFILES_DIR/htop/htoprc"]="$HOME/.config/htop"
     
-    ["$DOTFILES_DIR/joshuto/joshuto.toml"]="$HOME/.config/joshuto"
-    ["$DOTFILES_DIR/joshuto/mimetype.toml"]="$HOME/.config/joshuto"
-    ["$DOTFILES_DIR/joshuto/preview_file.sh"]="$HOME/.config/joshuto"
-    
     ["$DOTFILES_DIR/fish/config.fish"]="$HOME/.config/fish"
     ["$DOTFILES_DIR/fish/fish_variables"]="$HOME/.config/fish"
     

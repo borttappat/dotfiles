@@ -9,6 +9,14 @@
 # channel) even on bare metal or under VMware.
 virtualisation.vmware.guest.enable = true;
 
+# open-vm-tools 13.x mounts /run/vmblock-fuse via fuse3 with allow_other;
+# enable FUSE support so run-vmblock\x2dfuse.mount succeeds on 26.11.
+programs.fuse = {
+    enable = true;
+    userAllowOther = true;
+};
+boot.kernelModules = [ "fuse" ];
+
 services.qemuGuest.enable = true;
 systemd.services.qemu-guest-agent.unitConfig.ConditionVirtualization = [ "qemu" "kvm" ];
 
@@ -21,8 +29,11 @@ systemd.services.spice-vdagentd.unitConfig.ConditionVirtualization = [ "qemu" "k
 # to software rendering (llvmpipe) needs the package set this pulls in.
 hardware.graphics.enable = lib.mkDefault true;
 
+# Use Xorg KMS modesetting rather than the legacy vmware/qxl DDX drivers
+# (xf86-video-vmware breaks with modern Xorg/Mesa on 26.11). modesetting
+# drives VMware vmwgfx, QEMU virtio-gpu, and QXL KMS cleanly.
 services.xserver = {
-    videoDrivers = [ "qxl" "vmware" "modesetting" ];
+    videoDrivers = [ "modesetting" ];
     displayManager.sessionCommands = ''
         ${pkgs.xrandr}/bin/xrandr --auto 2>/dev/null || true
     '';

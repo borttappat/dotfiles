@@ -159,7 +159,7 @@ create_directories() {
     log "Creating configuration directories..."
     
     local dirs=(
-        ~/.config/{i3,polybar,alacritty,rofi,picom,joshuto,htop,zathura,ranger,fish}
+        ~/.config/{i3,polybar,alacritty,rofi,picom,htop,zathura,ranger,fish}
         ~/.local/bin
         ~/.cache/wal
         ~/Pictures/wallpapers
@@ -221,7 +221,6 @@ show_next_steps() {
     echo "- Fish shell will be active on next login"
     echo "- All your essential packages are installed"
     echo "- VMware can be set up later if needed"
-    echo "- Rust tools (joshuto, etc.) can be added later with cargo"
 }
 
 main() {

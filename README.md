@@ -61,7 +61,6 @@ Without using the splix-setup, this is just a collection of modules and scripts 
 ├── fish
 ├── htop
 ├── i3
-├── joshuto
 ├── misc
 ├── modules
 ├── picom

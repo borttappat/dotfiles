@@ -53,7 +53,7 @@ bindsym $mod+Shift+n exec ~/dotfiles/scripts/bash/alacritty.sh -e /bin/sh -c "wa
 bindsym $mod+Shift+c exec ~/dotfiles/scripts/bash/alacritty.sh -e /bin/sh -c "wal -Rnq && vim ~/dotfiles/modules/configuration.nix"
 
 # file-manager
-bindsym $mod+Shift+f exec ~/dotfiles/scripts/bash/alacritty.sh -e /bin/sh -c "wal -Rnq && joshuto"
+bindsym $mod+Shift+f exec ~/dotfiles/scripts/bash/alacritty.sh -e /bin/sh -c "wal -Rnq && ranger"
 
 bindsym $mod+Shift+g exec ~/dotfiles/scripts/bash/alacritty.sh -e /bin/sh -c "wal -Rnq && clear && figlet -f slant Git && echo && cd ~/dotfiles && git status"
 

@@ -11,22 +11,30 @@ VIRT=$(systemd-detect-virt --vm 2>/dev/null || true)
 case "$VIRT" in
     vmware)
         if [ -x /run/wrappers/bin/vmware-user-suid-wrapper ]; then
-            /run/wrappers/bin/vmware-user-suid-wrapper &
+            /run/wrappers/bin/vmware-user-suid-wrapper >/dev/null 2>&1 &
         elif command -v vmware-user-suid-wrapper >/dev/null 2>&1; then
-            vmware-user-suid-wrapper &
+            vmware-user-suid-wrapper >/dev/null 2>&1 &
         fi
         ;;
     qemu|kvm)
         if command -v spice-vdagent >/dev/null 2>&1 && ! pgrep -u "$UID" -x spice-vdagent >/dev/null 2>&1; then
-            spice-vdagent -x 2>/dev/null &
+            spice-vdagent -x >/dev/null 2>&1 &
         fi
         ;;
 esac
 
-# Apply preferred mode on any connected virtual display output
-for VM_DISPLAY in $(xrandr --query 2>/dev/null | grep -E "^(Virtual|qxl|VirtIO|VGA).* connected" | cut -d' ' -f1); do
-    xrandr --output "$VM_DISPLAY" --auto 2>/dev/null || true
-done
+# Apply preferred mode on connected virtual display outputs
+if [ -n "$VIRT" ] && [ "$VIRT" != "none" ]; then
+    for VM_DISPLAY in $(xrandr --query 2>/dev/null | grep " connected" | cut -d' ' -f1); do
+        xrandr --output "$VM_DISPLAY" --preferred 2>/dev/null || \
+            xrandr --output "$VM_DISPLAY" --auto 2>/dev/null || true
+    done
+else
+    for VM_DISPLAY in $(xrandr --query 2>/dev/null | grep -E "^(Virtual|qxl|VirtIO|VGA).* connected" | cut -d' ' -f1); do
+        xrandr --output "$VM_DISPLAY" --preferred 2>/dev/null || \
+            xrandr --output "$VM_DISPLAY" --auto 2>/dev/null || true
+    done
+fi
 
 sleep 0.3
 
