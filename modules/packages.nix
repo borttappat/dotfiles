@@ -45,7 +45,7 @@ nixpkgs.config.packageOverrides = pkgs: {
 nixpkgs.config.allowUnfree = true;
 nixpkgs.config.allowUnstable = true;
 
-nix.package = pkgs.nixVersions.git;
+nix.package = pkgs.nixVersions.stable;
  
 # Fonts
 fonts.packages = with pkgs; [

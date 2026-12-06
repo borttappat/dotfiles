@@ -3,11 +3,11 @@
 {
   
 environment.systemPackages = with pkgs; [
-    python312
-    python312Packages.flask
-    python312Packages.pip
-    python312Packages.flask-cors
-    python312Packages.flask-socketio
+    python3
+    python3Packages.flask
+    python3Packages.pip
+    python3Packages.flask-cors
+    python3Packages.flask-socketio
 
     nodejs
     git

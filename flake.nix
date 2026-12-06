@@ -2,14 +2,14 @@
 description = "Griefhounds NixOS configuration";
 
 inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     
     nix-index-database.url = "github:Mic92/nix-index-database";
     nix-index-database.inputs.nixpkgs.follows = "nixpkgs";
 
     home-manager = {
-      url = "github:nix-community/home-manager";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 };
@@ -25,10 +25,10 @@ let
     # Overlay to make unstable packages available
     overlay-unstable = final: prev: {
         unstable = import nixpkgs-unstable {
-            inherit (prev) system;
+            system = prev.stdenv.hostPlatform.system;
             config.allowUnfree = true;
         };
-  };
+    };
 
     # pkgs for the on-demand pentest shells: unfree (burpsuite-pro, maltego)
     # and the unstable overlay (burpsuite-pro, metasploit) both required.
@@ -38,10 +38,18 @@ let
         overlays = [ overlay-unstable ];
     };
 
+    # On-demand pentest toolsets: exposed both as profile-installable bundles
+    # (packages) for global availability across all shells, and as devShells
+    # for single-shell isolation (see modules/shells).
+    pentestToolsets = import ./modules/shells { pkgs = pkgsShells; };
+
 in {
-     # nix develop ~/dotfiles#appsec | #netsec | #wifi | #forensics | #osint |
-     # #cracking | #bloodhound  (see modules/shells).
-     devShells.x86_64-linux = import ./modules/shells { pkgs = pkgsShells; };
+    # nix profile add ~/dotfiles#appsec | #netsec | #wifi | #forensics | #osint | #cracking
+    packages.x86_64-linux = pentestToolsets.packages;
+
+    # nix develop ~/dotfiles#appsec | #netsec | #wifi | #forensics | #osint |
+    # #cracking | #bloodhound  (see modules/shells).
+    devShells.x86_64-linux = pentestToolsets.devShells;
 
     nixosConfigurations = {
 

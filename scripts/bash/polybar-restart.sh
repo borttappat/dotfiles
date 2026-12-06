@@ -15,65 +15,63 @@ fi
 trap "rmdir '$LOCKFILE' 2>/dev/null" EXIT
 
 echo "$(date): Killing existing polybar instances" >> "$LOGFILE"
-killall -q polybar 2>/dev/null
+killall -q polybar 2>/dev/null || true
 
 # Wait for them to die (max 2 seconds)
-for i in {1..20}; do
-    pgrep -u $UID -x polybar >/dev/null || break
+for _ in {1..20}; do
+    pgrep -u "$UID" -x polybar >/dev/null || break
     sleep 0.1
 done
 
-# Small delay to ensure clean state
 sleep 0.2
 
-# Load display config to get font settings
-source ~/.config/scripts/load-display-config.sh
+# Detect active default-route network interface (works for VM eth0/ens33/enp1s0 and bare-metal wlo1)
+POLYBAR_NET_IFACE=$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev") {print $(i+1); exit}}')
+POLYBAR_NET_IFACE="${POLYBAR_NET_IFACE:-eth0}"
 
-# Launch polybar on each connected monitor
-MONITORS=$(xrandr --query | grep " connected" | cut -d' ' -f1)
-echo "$(date): Launching polybar on: $MONITORS" >> "$LOGFILE"
+MONITORS=$(xrandr --query 2>/dev/null | grep " connected" | cut -d' ' -f1)
+echo "$(date): Launching polybar on: $MONITORS (net=$POLYBAR_NET_IFACE)" >> "$LOGFILE"
 
-HOSTNAME=$(hostnamectl hostname | cut -d'-' -f1)
+HOSTNAME=$(hostnamectl hostname 2>/dev/null | cut -d'-' -f1 || hostname -s)
 
 for monitor in $MONITORS; do
-    # Get monitor resolution
-    MONITOR_RES=$(xrandr --query | grep "^${monitor} connected" | grep -oP '\d{3,5}x\d{3,5}' | head -n1)
+    # Get this monitor's active resolution
+    MONITOR_RES=$(xrandr --query 2>/dev/null | grep "^${monitor} connected" | grep -oP '\d{3,5}x\d{3,5}' | head -n1)
     echo "$(date): Monitor $monitor resolution: $MONITOR_RES" >> "$LOGFILE"
 
-    # Determine settings for this monitor (defaults from load-display-config.sh)
+    # Compute scaled settings for this monitor's exact resolution
+    OVERRIDE_RESOLUTION="$MONITOR_RES" source "$HOME/dotfiles/scripts/bash/load-display-config.sh" >/dev/null
+
     MONITOR_POLYBAR_FONT_SIZE="$POLYBAR_FONT_SIZE"
     MONITOR_POLYBAR_HEIGHT="$POLYBAR_HEIGHT"
     MONITOR_POLYBAR_LINE_SIZE="$POLYBAR_LINE_SIZE"
 
-    # Check if this monitor is an external monitor (for zen machine)
+    # Bare-metal zen dual-monitor override
     if [ "$HOSTNAME" = "zen" ]; then
-        EXTERNAL_MONITOR_PATTERNS=$(jq -r ".machine_overrides.zen.external_monitor_resolutions // [] | join(\"|\")" ~/dotfiles/configs/display-config.json)
+        EXTERNAL_MONITOR_PATTERNS=$(jq -r '.machine_overrides.zen.external_monitor_resolutions // [] | join("|")' "$HOME/dotfiles/configs/display-config.json")
         if echo "$MONITOR_RES" | grep -qE "^(${EXTERNAL_MONITOR_PATTERNS})x"; then
-            # External monitor - use external settings
-            MONITOR_POLYBAR_FONT_SIZE=$(jq -r '.machine_overrides.zen.polybar_font_size_external // .machine_overrides.zen.polybar_font_size' ~/dotfiles/configs/display-config.json)
-            MONITOR_POLYBAR_HEIGHT=$(jq -r '.machine_overrides.zen.polybar_height_external // .machine_overrides.zen.polybar_height' ~/dotfiles/configs/display-config.json)
-            MONITOR_POLYBAR_LINE_SIZE=$(jq -r '.machine_overrides.zen.polybar_line_size_external // .machine_overrides.zen.polybar_line_size' ~/dotfiles/configs/display-config.json)
+            MONITOR_POLYBAR_FONT_SIZE=$(jq -r '.machine_overrides.zen.polybar_font_size_external // .machine_overrides.zen.polybar_font_size' "$HOME/dotfiles/configs/display-config.json")
+            MONITOR_POLYBAR_HEIGHT=$(jq -r '.machine_overrides.zen.polybar_height_external // .machine_overrides.zen.polybar_height' "$HOME/dotfiles/configs/display-config.json")
+            MONITOR_POLYBAR_LINE_SIZE=$(jq -r '.machine_overrides.zen.polybar_line_size_external // .machine_overrides.zen.polybar_line_size' "$HOME/dotfiles/configs/display-config.json")
         else
-            # Internal monitor - use standalone settings
-            MONITOR_POLYBAR_FONT_SIZE=$(jq -r '.machine_overrides.zen.polybar_font_size' ~/dotfiles/configs/display-config.json)
-            MONITOR_POLYBAR_HEIGHT=$(jq -r '.machine_overrides.zen.polybar_height' ~/dotfiles/configs/display-config.json)
-            MONITOR_POLYBAR_LINE_SIZE=$(jq -r '.machine_overrides.zen.polybar_line_size' ~/dotfiles/configs/display-config.json)
+            MONITOR_POLYBAR_FONT_SIZE=$(jq -r '.machine_overrides.zen.polybar_font_size' "$HOME/dotfiles/configs/display-config.json")
+            MONITOR_POLYBAR_HEIGHT=$(jq -r '.machine_overrides.zen.polybar_height' "$HOME/dotfiles/configs/display-config.json")
+            MONITOR_POLYBAR_LINE_SIZE=$(jq -r '.machine_overrides.zen.polybar_line_size' "$HOME/dotfiles/configs/display-config.json")
         fi
     fi
 
     echo "$(date): Monitor $monitor using: font=$MONITOR_POLYBAR_FONT_SIZE height=$MONITOR_POLYBAR_HEIGHT line=$MONITOR_POLYBAR_LINE_SIZE" >> "$LOGFILE"
 
-    # Generate monitor-specific config
     MONITOR_CONFIG="/tmp/polybar-${monitor}.ini"
     sed -e "s/\${POLYBAR_FONT_SIZE}/$MONITOR_POLYBAR_FONT_SIZE/g" \
         -e "s/\${POLYBAR_FONT}/$POLYBAR_FONT/g" \
         -e "s/\${POLYBAR_HEIGHT}/$MONITOR_POLYBAR_HEIGHT/g" \
         -e "s/\${POLYBAR_LINE_SIZE}/$MONITOR_POLYBAR_LINE_SIZE/g" \
-        ~/.config/polybar/config.ini.template > "$MONITOR_CONFIG"
+        -e "s/\${POLYBAR_NET_IFACE}/$POLYBAR_NET_IFACE/g" \
+        "$HOME/.config/polybar/config.ini.template" > "$MONITOR_CONFIG"
 
-    # Launch polybar on this monitor with its config
     echo "$(date): Launching polybar on $monitor with config $MONITOR_CONFIG" >> "$LOGFILE"
-    MONITOR=$monitor polybar -q --config="$MONITOR_CONFIG" main &
+    MONITOR="$monitor" polybar -q --config="$MONITOR_CONFIG" main >> "$LOGFILE" 2>&1 &
 done
 
 echo "$(date): Polybar restart complete" >> "$LOGFILE"

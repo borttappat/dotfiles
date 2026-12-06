@@ -17,7 +17,7 @@ echo "Setting colorscheme according to $file_path"
 wal -q -i "${file_path}"
 echo "Colorscheme set"
 
-HEX_CODE=$(sed -n '\''2p'\'' ~/.cache/wal/colors | sed '\''s/#//'\''')
+HEX_CODE=$(sed -n '2p' ~/.cache/wal/colors | sed 's/#//')
 
 if command -v asusctl >/dev/null 2>&1 && asusctl -v >/dev/null 2>&1; then
   echo "ASUS hardware detected, using asusctl"
@@ -45,8 +45,10 @@ echo "Restarting polybar..."
 startpage="$HOME/dotfiles/misc/startpage.html"
 colors_css="$HOME/.cache/wal/colors.css"
 
-sed -i '12,28d' "$startpage"
-sed -n '12,28p' "$colors_css" | sed -i '11r /dev/stdin' "$startpage"
+if [ -f "$startpage" ] && [ -f "$colors_css" ]; then
+    sed -i '12,28d' "$startpage"
+    sed -n '12,28p' "$colors_css" | sed -i '11r /dev/stdin' "$startpage"
+fi
 
 echo "Starting GitHub Pages color update..."
 
@@ -78,11 +80,8 @@ echo "pywalfox updated successfully"
 
 sh ~/dotfiles/scripts/bash/wal-gtk.sh
 
-echo "Updating dunst colors..."
-# Copy the pywal-processed dunstrc to the config directory
-cp ~/.cache/wal/dunstrc ~/.config/dunst/dunstrc
-pkill dunst
-dunst &
+echo "Updating dunst colors and display scaling..."
+"$HOME/dotfiles/scripts/bash/refresh-display-config.sh"
 echo "Dunst colors updated"
 
 echo "Colors updated!"

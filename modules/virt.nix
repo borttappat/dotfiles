@@ -25,11 +25,6 @@ options = {
 };
 
 config = {
-    # Resolving error related to mbedtls
-    nixpkgs.config.permittedInsecurePackages = [
-        "mbedtls-2.28.10"
-    ];
-    
     services.spice-vdagentd.enable = true;
     
     # Core virtualization services
@@ -38,10 +33,6 @@ config = {
             enable = true;
                 qemu = {
                     package = pkgs.qemu_kvm;
-                    ovmf = {
-                        enable = true;
-                        packages = [ pkgs.OVMFFull.fd ];
-                    };
                     swtpm.enable = true;
                     runAsRoot = true;
                 };
@@ -154,7 +145,7 @@ config = {
     environment.etc."libvirt/qemu/networks/default.xml".text = ''
       <?xml version="1.0" encoding="UTF-8"?>
       <network>
-        <n>default</n>
+        <name>default</name>
         <forward mode="nat">
           <nat>
             <port start='1024' end='65535'/>

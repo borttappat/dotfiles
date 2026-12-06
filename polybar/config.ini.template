@@ -96,13 +96,13 @@ format-prefix-underline = ${colors.color2}
 
 [module/ip]
 type = custom/script
-exec = ifconfig | grep -A 1 tun0 | grep inet | awk '{print $2}'
-interval = 1
+exec = ip -4 -o addr show tun0 2>/dev/null | awk '{split($4,a,"/"); print a[1]}'
+interval = 2
 format = <label>
 format-underline = ${colors.color2}
 format-prefix = "HTB " 
 format-prefix-foreground = ${colors.color3}
-format--prefix-underline = ${colors.color2}
+format-prefix-underline = ${colors.color2}
 
 [module/filesystem]
 type = internal/fs
@@ -148,7 +148,7 @@ poll-interval = 5
 
 [module/essid]
 type = internal/network
-interface = wlo1
+interface-type = wireless
 label-connected = %essid%
 label-disconnected = "Disconnected" 
 format-connected-prefix = "NW "
@@ -162,7 +162,7 @@ label-disconnected-underline = ${colors.color2}
 
 [module/nwup]
 type = internal/network
-interface = wlo1
+interface = ${POLYBAR_NET_IFACE}
 label-connected = %upspeed:7% 
 label-connected-underline = ${colors.color2}
 format-connected = <label-connected>
@@ -175,7 +175,7 @@ format-connected-prefix-underline = ${colors.color2}
 
 [module/nwdown]
 type = internal/network
-interface = wlo1
+interface = ${POLYBAR_NET_IFACE}
 label-connected = %downspeed:7%
 label-connected-underline = ${colors.color2}
 format-connected = <label-connected>

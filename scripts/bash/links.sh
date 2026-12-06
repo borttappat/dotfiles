@@ -206,6 +206,7 @@ if ! $QUIET; then
 fi
 
 chmod +x "$DOTFILES_DIR/scripts/bash/"*.sh 2>/dev/null || true
+chmod +x "$DOTFILES_DIR/scripts/bash/scaled-app" 2>/dev/null || true
 chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
 
 if ! $QUIET; then

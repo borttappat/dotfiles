@@ -384,14 +384,169 @@ abbr -a pyserver 'sudo python -m http.server 8002'
 abbr -a bloodhound 'nix develop ~/dotfiles#bloodhound'
 
 # On-demand pentest toolsets (modules/shells)
-abbr -a AppSec 'nix develop ~/dotfiles#appsec'
-abbr -a NetSec 'nix develop ~/dotfiles#netsec'
-abbr -a appsec 'nix develop ~/dotfiles#appsec'
-abbr -a netsec 'nix develop ~/dotfiles#netsec'
-abbr -a wifisec 'nix develop ~/dotfiles#wifi'
-abbr -a forensics 'nix develop ~/dotfiles#forensics'
-abbr -a osint 'nix develop ~/dotfiles#osint'
-abbr -a cracking 'nix develop ~/dotfiles#cracking'
+# Loaded into ~/.nix-profile so tools are immediately available across ALL open
+# and new shells, tmux panes, and rofi — without bloating the base NixOS image.
+# Usage:
+#   netsec | appsec | wifisec | forensics | osint | cracking   (load globally)
+#   netsec off | tools unload netsec | tools clear             (unload)
+#   tools list | tools upgrade | tools shell <name>
+function __tools_resolve --argument-names name
+    switch (string lower -- "$name")
+        case appsec
+            echo appsec
+        case netsec
+            echo netsec
+        case wifi wifisec
+            echo wifi
+        case forensics
+            echo forensics
+        case osint
+            echo osint
+        case cracking
+            echo cracking
+        case '*'
+            return 1
+    end
+end
+
+function __tools_profile_key --argument-names name
+    nix profile list --json 2>/dev/null | jq -r --arg name "$name" '
+        .elements // {} | to_entries[]
+        | select(
+            .key == $name
+            or .key == ("pentest-" + $name)
+            or ((.value.attrPath // "") | endswith("." + $name))
+        )
+        | .key
+    ' | head -n1
+end
+
+function tools --description "Load/unload pentest toolsets globally across all shells"
+    set -l all appsec netsec wifi forensics osint cracking
+    set -l cmd $argv[1]
+    set -e argv[1]
+
+    switch "$cmd"
+        case "" list ls status
+            echo "Pentest toolsets (* = loaded globally in all shells):"
+            for t in $all
+                set -l key (__tools_profile_key "$t")
+                if test -n "$key"
+                    echo "  * $t"
+                else
+                    echo "    $t"
+                end
+            end
+        case load add on
+            if test (count $argv) -eq 0
+                echo "Usage: tools load <appsec|netsec|wifi|forensics|osint|cracking>..." >&2
+                return 1
+            end
+            for raw in $argv
+                set -l t (__tools_resolve "$raw")
+                if test $status -ne 0
+                    echo "tools: unknown toolset '$raw' (available: $all)" >&2
+                    return 1
+                end
+                set -l key (__tools_profile_key "$t")
+                if test -n "$key"
+                    echo "[$t] already loaded globally."
+                    continue
+                end
+                echo "Loading [$t] globally across all shells..."
+                nix profile add --option warn-dirty false "$HOME/dotfiles#$t"; or return 1
+                echo "[$t] loaded — available in all open/new shells and rofi. Run '$t off' or 'tools unload $t' to remove."
+            end
+        case unload rm remove off
+            if test (count $argv) -eq 0
+                echo "Usage: tools unload <appsec|netsec|wifi|forensics|osint|cracking>..." >&2
+                return 1
+            end
+            for raw in $argv
+                set -l t (__tools_resolve "$raw")
+                if test $status -ne 0
+                    echo "tools: unknown toolset '$raw' (available: $all)" >&2
+                    return 1
+                end
+                set -l key (__tools_profile_key "$t")
+                if test -z "$key"
+                    echo "[$t] is not loaded."
+                    continue
+                end
+                nix profile remove "$key"; or return 1
+                echo "[$t] unloaded from all shells."
+            end
+        case clear
+            set -l removed 0
+            for t in $all
+                set -l key (__tools_profile_key "$t")
+                if test -n "$key"
+                    nix profile remove "$key"; and echo "[$t] unloaded."
+                    set removed (math $removed + 1)
+                end
+            end
+            if test $removed -eq 0
+                echo "No pentest toolsets currently loaded."
+            end
+        case upgrade reload refresh
+            set -l upgraded 0
+            for t in $all
+                set -l key (__tools_profile_key "$t")
+                if test -n "$key"
+                    echo "Refreshing [$t]..."
+                    nix profile remove "$key" >/dev/null 2>&1
+                    nix profile add --option warn-dirty false "$HOME/dotfiles#$t"; or return 1
+                    set upgraded (math $upgraded + 1)
+                end
+            end
+            if test $upgraded -eq 0
+                echo "No pentest toolsets currently loaded."
+            else
+                echo "Refreshed $upgraded toolset(s)."
+            end
+        case shell
+            set -l t (__tools_resolve "$argv[1]")
+            if test $status -ne 0
+                echo "Usage: tools shell <appsec|netsec|wifi|forensics|osint|cracking>" >&2
+                return 1
+            end
+            nix develop --option warn-dirty false "$HOME/dotfiles#$t"
+        case '*'
+            # Allow `tools netsec` as shorthand for `tools load netsec`
+            if __tools_resolve "$cmd" >/dev/null
+                tools load "$cmd" $argv
+            else
+                printf '%s\n' \
+                    "Usage: tools [list | load <name...> | unload <name...> | clear | upgrade | shell <name>]" \
+                    "Toolsets: $all"
+                test "$cmd" = -h -o "$cmd" = --help; or return 1
+            end
+    end
+end
+
+function __tools_shortcut --argument-names toolset
+    set -l sub $argv[2]
+    switch "$sub"
+        case "" on load add
+            tools load "$toolset"
+        case off -r unload rm remove
+            tools unload "$toolset"
+        case shell -s
+            tools shell "$toolset"
+        case '*'
+            echo "Usage: $toolset [on|off|shell]" >&2
+            return 1
+    end
+end
+
+function appsec;    __tools_shortcut appsec $argv;    end
+function AppSec;    __tools_shortcut appsec $argv;    end
+function netsec;    __tools_shortcut netsec $argv;    end
+function NetSec;    __tools_shortcut netsec $argv;    end
+function wifisec;   __tools_shortcut wifi $argv;      end
+function forensics; __tools_shortcut forensics $argv; end
+function osint;     __tools_shortcut osint $argv;     end
+function cracking;  __tools_shortcut cracking $argv;  end
 
 function pyenv
     ~/dotfiles/scripts/bash/pyenvshell.sh $argv

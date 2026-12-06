@@ -25,6 +25,7 @@ pavucontrol
 xrandr
 xmodmap
 xclip
+xsettingsd
 ];
 
 /*

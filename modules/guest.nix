@@ -10,8 +10,8 @@ powerManagement = {
 
 services = {
     thermald.enable = false;
-    earlyoom.enable = lib.mkDefault false;
     tlp.enable = false;
+    auto-cpufreq.enable = lib.mkForce false;
 };
 
 zramSwap = {

@@ -127,24 +127,21 @@ users.defaultUserShell = pkgs.fish;
 # Qt and gtk support
 qt = {
     enable = true;
-    platformTheme = "gtk2";
+    platformTheme = "gnome";
+    style = "adwaita-dark";
 };
 
 environment.systemPackages = with pkgs; [
     adwaita-icon-theme
-    gtk-engine-murrine
-    gtk_engines
     gsettings-desktop-schemas
 ];
 
 environment.variables = {
-    GDK_SCALE = "1.5";
-    GDK_DPI_SCALE = "1.0";
-    QT_SCALE_FACTOR = "1.5";
-    XCURSOR_SIZE = "32";
+    # Let Qt/GTK/Firefox follow dynamic X11 DPI (Xft.dpi / xsettingsd) set by
+    # load-display-config.sh instead of hardcoding static 1.5x scale factors.
+    QT_AUTO_SCREEN_SCALE_FACTOR = "1";
+    QT_ENABLE_HIGHDPI_SCALING = "1";
     BAT_THEME = "ansi";
-
-    MOZ_ENABLE_WAYLAND = "1";
     MOZ_USE_XINPUT2 = "1";
 };
 
@@ -163,7 +160,7 @@ networking.networkmanager.enable = true;
 
 # Firewall settings
 #networking.firewall.allowedTCPPorts = [ 21 22 25 80 110 135 139 389 445 587 1234 1433 3128 3141 8080 4444 4445 8000 53 3389 ];
-networking.firewall.allowedTCPPorts = [ 22 80 8080 4444 4445 8000 ];
+networking.firewall.allowedTCPPorts = [ 22 80 8080 4444 4445 8000 8002 ];
 #networking.firewall.allowedUDPPorts = [ 137 138 53 389 1434 4444 5353 5355 5453 ];
 networking.firewall.allowedUDPPorts = [ 22 53 80 4444 4445 5353 5355 5453 ];
 
