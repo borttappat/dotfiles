@@ -82,6 +82,11 @@ in {
             ./modules/krb5.nix
             ./modules/proxychains.nix
             ./modules/ssh-labs.nix
+            ./modules/firewall-cli.nix
+            ./modules/openssl-legacy.nix
+            ./modules/smb.nix
+            ./modules/ca-bundle.nix
+            ./modules/pentest-helper.nix
             ./modules/firefox.nix
         ];
     };
@@ -122,6 +127,11 @@ in {
             ./modules/krb5.nix
             ./modules/proxychains.nix
             ./modules/ssh-labs.nix
+            ./modules/firewall-cli.nix
+            ./modules/openssl-legacy.nix
+            ./modules/smb.nix
+            ./modules/ca-bundle.nix
+            ./modules/pentest-helper.nix
             ./modules/dev.nix
             ./modules/steam.nix
         ];
