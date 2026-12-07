@@ -79,7 +79,9 @@ in {
 
             # Additional feature modules
             ./modules/pentesting.nix
+            ./modules/krb5.nix
             ./modules/proxychains.nix
+            ./modules/ssh-labs.nix
             ./modules/firefox.nix
         ];
     };
@@ -117,7 +119,9 @@ in {
 
             # Additional feature modules
             ./modules/pentesting.nix
+            ./modules/krb5.nix
             ./modules/proxychains.nix
+            ./modules/ssh-labs.nix
             ./modules/dev.nix
             ./modules/steam.nix
         ];
